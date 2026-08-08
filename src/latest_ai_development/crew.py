@@ -1,4 +1,6 @@
-from crewai import Agent, Crew, Process, Task
+import os
+
+from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List
@@ -14,6 +16,22 @@ class LatestAiDevelopment():
     agents: List[BaseAgent]
     tasks: List[Task]
 
+    def __init__(self):
+        # Toggle between a local Ollama model and Claude via LLM_PROVIDER in .env
+        # ("local" or "claude"). Local requires Ollama running with the model
+        # pulled, e.g. `ollama pull llama3.2`.
+        provider = os.getenv("LLM_PROVIDER", "local").strip().lower()
+
+        if provider == "claude":
+            self.llm = LLM(model=os.getenv("CLAUDE_MODEL", "claude-haiku-4-5-20251001"))
+            self.report_filename = os.getenv("CLAUDE_REPORT", "haiku4.5.txt")
+        else:
+            self.llm = LLM(
+                model=os.getenv("OLLAMA_MODEL", "ollama/llama3.2"),
+                base_url=os.getenv("OLLAMA_API_BASE", "http://localhost:11434"),
+            )
+            self.report_filename = os.getenv("OLLAMA_REPORT", "llama3.2.txt")
+
     # Learn more about YAML configuration files here:
     # Agents: https://docs.crewai.com/concepts/agents#yaml-configuration-recommended
     # Tasks: https://docs.crewai.com/concepts/tasks#yaml-configuration-recommended
@@ -24,6 +42,7 @@ class LatestAiDevelopment():
     def researcher(self) -> Agent:
         return Agent(
             config=self.agents_config['researcher'], # type: ignore[index]
+            llm=self.llm,
             verbose=True
         )
 
@@ -31,6 +50,7 @@ class LatestAiDevelopment():
     def reporting_analyst(self) -> Agent:
         return Agent(
             config=self.agents_config['reporting_analyst'], # type: ignore[index]
+            llm=self.llm,
             verbose=True
         )
 
@@ -47,7 +67,7 @@ class LatestAiDevelopment():
     def reporting_task(self) -> Task:
         return Task(
             config=self.tasks_config['reporting_task'], # type: ignore[index]
-            output_file='report.md'
+            output_file=self.report_filename
         )
 
     @crew
