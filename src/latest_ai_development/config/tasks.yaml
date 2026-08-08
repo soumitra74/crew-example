@@ -1,0 +1,25 @@
+research_task:
+  description: >
+    Conduct a thorough research about {topic}
+    Make sure you find any interesting, recent and relevant information given
+    the current year is {current_year} and month is {current_month}.
+    For each news item you find, make sure to include at least one source link
+    to a reputable news article, research paper, or official announcement.
+  expected_output: >
+    A list with 10 bullet points of the most relevant information about {topic},
+    each bullet point should include at least one source link to a reputable article
+    or research paper for verification and further reading.
+  agent: researcher
+
+reporting_task:
+  description: >
+    Review the context you got and expand each topic into a full section for a report.
+    Make sure the report is detailed and contains any and all relevant information.
+    Make sure it is not an old news.
+    For each news item, include the source links provided in the research task
+    so readers can access the original articles for more details.
+  expected_output: >
+    A fully fledged report with the main topics, each with a full section of information.
+    Each section should include source links to the original articles or research papers
+    for verification and further reading. Formatted as markdown without '```'
+  agent: reporting_analyst
