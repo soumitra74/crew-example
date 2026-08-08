@@ -29,8 +29,19 @@ class LatestAiDevelopment():
             self.llm = LLM(
                 model=os.getenv("OLLAMA_MODEL", "ollama/llama3.2"),
                 base_url=os.getenv("OLLAMA_API_BASE", "http://localhost:11434"),
+                # Ollama defaults to a small context window (often 2048-4096
+                # tokens) that easily gets overrun by tool/search results,
+                # causing the model to lose track and fall back on stale
+                # training data. Raise it so real search context survives.
+                num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "16384")),
+                # Without an explicit cap, the model sometimes cuts a long
+                # multi-section report short with a lazy "continue in the
+                # same format" placeholder instead of writing everything out.
+                max_tokens=int(os.getenv("OLLAMA_MAX_TOKENS", "8192")),
             )
             self.report_filename = os.getenv("OLLAMA_REPORT", "llama3.2.txt")
+
+        self.web_search_tool = WebSearchTool()
 
     # Learn more about YAML configuration files here:
     # Agents: https://docs.crewai.com/concepts/agents#yaml-configuration-recommended
@@ -43,6 +54,7 @@ class LatestAiDevelopment():
         return Agent(
             config=self.agents_config['researcher'], # type: ignore[index]
             llm=self.llm,
+            tools=[self.web_search_tool],
             verbose=True
         )
 

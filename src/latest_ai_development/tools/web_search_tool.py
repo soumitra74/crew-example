@@ -1,9 +1,9 @@
+import os
+
 from crewai.tools import BaseTool
 from typing import Type
 from pydantic import BaseModel, Field
 import requests
-from bs4 import BeautifulSoup
-import re
 
 
 class WebSearchInput(BaseModel):
@@ -22,73 +22,39 @@ class WebSearchTool(BaseTool):
 
     def _run(self, query: str) -> str:
         """
-        Search for recent news articles and sources related to the query.
-        Returns a formatted list of sources with links.
+        Search the live web via the Tavily API and return a formatted list
+        of real sources (title, URL, and a short summary) for the query.
         """
+        api_key = os.getenv("TAVILY_API_KEY")
+        if not api_key:
+            return "Error: TAVILY_API_KEY is not set in the environment."
+
         try:
-            # For demonstration purposes, we'll return a structured response
-            # In a real implementation, you would integrate with a search API
-            # like Google Custom Search, Bing Search, or DuckDuckGo
-            
-            # This is a placeholder implementation
-            # You would need to add actual search API integration here
-            
-            search_results = self._mock_search_results(query)
-            
-            if search_results:
-                return f"Found the following sources for '{query}':\n\n{search_results}"
-            else:
+            response = requests.post(
+                "https://api.tavily.com/search",
+                json={
+                    "api_key": api_key,
+                    "query": query,
+                    "search_depth": "advanced",
+                    "max_results": 5,
+                },
+                timeout=20,
+            )
+            response.raise_for_status()
+            results = response.json().get("results", [])
+
+            if not results:
                 return f"No recent sources found for '{query}'. Please try a different search term."
-                
-        except Exception as e:
+
+            formatted = [f"Found the following sources for '{query}':\n"]
+            for i, item in enumerate(results, 1):
+                title = item.get("title", "Untitled")
+                url = item.get("url", "")
+                content = (item.get("content") or "").strip()
+                summary = f"{content[:300]}..." if len(content) > 300 else content
+                formatted.append(f"{i}. {title}\n   URL: {url}\n   Summary: {summary}\n")
+
+            return "\n".join(formatted)
+
+        except requests.exceptions.RequestException as e:
             return f"Error searching for sources: {str(e)}"
-    
-    def _mock_search_results(self, query: str) -> str:
-        """
-        Mock search results for demonstration.
-        In a real implementation, replace this with actual API calls.
-        """
-        # This is a placeholder - you would integrate with real search APIs
-        mock_sources = {
-            "AI news": [
-                "https://www.technologyreview.com/2024/01/15/ai-breakthroughs/",
-                "https://www.nature.com/articles/s41586-024-ai-advances",
-                "https://www.science.org/doi/10.1126/science.ai-developments"
-            ],
-            "machine learning": [
-                "https://arxiv.org/abs/2024.01234",
-                "https://www.researchgate.net/publication/ai-ml-advances",
-                "https://www.techcrunch.com/2024/01/ml-breakthroughs/"
-            ],
-            "deep learning": [
-                "https://www.nature.com/articles/s41586-024-deep-learning",
-                "https://arxiv.org/abs/2024.05678",
-                "https://www.sciencedaily.com/releases/2024/deep-learning/"
-            ],
-            "natural language processing": [
-                "https://www.aclweb.org/anthology/2024.nlp-advances",
-                "https://www.researchgate.net/publication/nlp-breakthroughs",
-                "https://www.technologyreview.com/2024/01/nlp-developments/"
-            ],
-            "quantum computing": [
-                "https://www.nature.com/articles/s41586-024-quantum-ai",
-                "https://arxiv.org/abs/2024.quantum-ai",
-                "https://www.science.org/doi/10.1126/science.quantum-computing"
-            ]
-        }
-        
-        # Find the best matching category
-        best_match = None
-        for category in mock_sources.keys():
-            if category.lower() in query.lower():
-                best_match = category
-                break
-        
-        if best_match:
-            sources = mock_sources[best_match]
-            result = f"Recent sources for {best_match}:\n"
-            for i, source in enumerate(sources, 1):
-                result += f"{i}. {source}\n"
-            return result
-        else:
-            return "No specific sources found. Consider searching for: AI news, machine learning, deep learning, natural language processing, or quantum computing."
