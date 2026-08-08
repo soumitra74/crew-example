@@ -16,10 +16,16 @@ reporting_task:
     Review the context you got and expand each topic into a full section for a report.
     Make sure the report is detailed and contains any and all relevant information.
     Make sure it is not an old news.
-    For each news item, include the source links provided in the research task
-    so readers can access the original articles for more details.
+    For each news item, add an inline numbered citation (e.g. [1], [2]) right next to
+    the claim or fact it supports, using the source links provided in the research task.
+    Every distinct news item must have at least one citation. Reuse the same citation
+    number when multiple items reference the same source.
+    At the end of the report, add a "References" section that lists every citation
+    number together with its full source link, in ascending numeric order.
   expected_output: >
     A fully fledged report with the main topics, each with a full section of information.
-    Each section should include source links to the original articles or research papers
-    for verification and further reading. Formatted as markdown without '```'
+    Each news item within a section must include an inline numbered citation (e.g. [1])
+    linking it to its source. The report must end with a "References" section listing
+    every citation number and its corresponding source link for verification and
+    further reading. Formatted as markdown without '```'
   agent: reporting_analyst
